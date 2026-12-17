@@ -1,0 +1,12 @@
+# local dependencies and next.js build output
+node_modules
+.next
+
+# secrets
+.env*
+
+# logs and temporary files
+*.log
+logs
+.temp
+.tmp

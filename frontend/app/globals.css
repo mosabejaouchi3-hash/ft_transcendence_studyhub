@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --specific-color: #6366f1;
+  --hover-color: #4f46e5;
+  --color-border: oklch(0.9276 0.0058 264.53);
+}
+
+* {
+  transition-property: all;
+  transition-duration: 200ms;
+  transition-timing-function: ease-in-out;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--specific-color);
+  border-radius: 5px;
+}
+
+.bn-editor {
+  padding: 16px 32px !important;
+}
+
+.bn-editor .bn-inline-content {
+  overflow-wrap: anywhere;
+}
+
+.create-category-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.category-settings-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.55);
+}

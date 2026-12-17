@@ -1,0 +1,114 @@
+.chat-frame {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    height: 100%;
+    max-height: 600px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background-color: #ffffff;
+    overflow: hidden;
+}
+
+
+
+.chat-input-area {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid #e5e7eb;
+    background-color: #ffffff;
+}
+
+.chat-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    color: #111827;
+    background-color: #ffffff;
+    min-width: 30px;
+
+}
+
+.chat-input:focus {
+    border-color: #2563eb;
+}
+
+.chat-input::placeholder {
+    color: #9ca3af; 
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message-wrapper {
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+    flex-shrink: 1;
+}
+
+.message-wrapper.own {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.message-wrapper.other {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+
+.message-sender {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-bottom: 4px;
+    padding: 0 4px;
+}
+
+.message-bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+    white-space: break-spaces;
+}
+
+.message-wrapper.own .message-bubble {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-bottom-right-radius: 2px;
+}
+
+.message-wrapper.other .message-bubble {
+    background-color: #ddddde;
+    color: #111827;
+    border-bottom-left-radius: 2px;
+}
+
+
+.chat-send-btn {
+    padding: 8px 16px;
+    background-color: var(--specific-color);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    /* min-width: 11px; */
+}
+
+.chat-send-btn:hover {
+    background-color: var(--hover-color);
+}

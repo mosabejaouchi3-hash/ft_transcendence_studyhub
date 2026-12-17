@@ -1,0 +1,87 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: db-postgres
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    image: backend-app:dev
+    build: ./backend/
+    container_name: backend-app
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT}
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRE: ${JWT_EXPIRE}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+      TRUE_REDIRECT_URL: ${TRUE_REDIRECT_URL}
+      FALSE_REDIRECT_URL: ${FALSE_REDIRECT_URL}
+      OWNER_EMAIL: ${OWNER_EMAIL:?OWNER_EMAIL is required}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?OWNER_PASSWORD is required}
+    volumes:
+      - private_files:/app/upload
+      - avatars_data:/app/uploads/avatars
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  db-init:
+    image: backend-app:dev
+    build: ./backend/
+    command: ["npx", "prisma", "db", "push"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: frontend-app:dev
+    build:
+      context: ./frontend/
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    container_name: frontend-app
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: ${API_INTERNAL_URL}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      CONTACT_EMAIL: ${CONTACT_EMAIL}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-app
+    ports:
+      - 8443:443
+      - 8080:80
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/ssl/:/etc/nginx/ssl/:ro
+    depends_on:
+      - backend
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  private_files:
+  avatars_data:

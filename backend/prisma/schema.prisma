@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+  OWNER
+}
+
+enum Actions {
+  ACCEPT_FRIEND
+  CREATE_ROOM
+  JOIN_ROOM
+  UPLOAD_FILE
+}
+
+model User {
+  id                String          @id @default(uuid())
+  fullname          String
+  username          String          @unique(map: "username")
+  email             String          @unique
+  password          String?
+  bio               String          @default("I'm new here")
+  avatar            String          @default("/avatars/default-avatar.png")
+  role              Role            @default(USER)
+  isBlocked         Boolean         @default(false)
+  googleId          String?         @unique
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  hasNotification   Boolean         @default(false)
+  sentRequests      FriendRequest[] @relation("Sender")
+  receivedRequests  FriendRequest[] @relation("Receiver")
+  user1             Friends[]       @relation("User1")
+  user2             Friends[]       @relation("User2")
+  activityUserLogs  ActivityLogs[]  @relation("UserActivity")
+  uploadedFiles     File[]
+  category          Category[]
+  uploadedRoomFiles RoomFile[]
+  dashboards        Dashboard[]     @relation("dashboard")
+
+  participants ChatParticipant[]
+  messages     Message[]
+  edits        EditNote[]
+  user         Members[]
+
+  room Room[]
+  communityNotes CommunityNote[]
+}
+
+model FriendRequest {
+	id         String @id @default(uuid())
+	receiverId String
+	senderId   String
+	sender     User   @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+	receiver   User   @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  pairKey    String @unique
+}
+
+model Friends {
+  id      String @id @default(uuid())
+  user1Id String
+  user2Id String
+  user1   User   @relation("User1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2   User   @relation("User2", fields: [user2Id], references: [id], onDelete: Cascade)
+  pairKey String @unique
+}
+
+model ActivityLogs {
+  id        String   @id @default(uuid())
+  action    String
+  message   String
+  userID    String
+  userLogs  User     @relation("UserActivity", fields: [userID], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Room {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  category    String
+  createdAt   DateTime @default(now())
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  chatId     String @unique
+  chat       Chat   @relation(fields: [chatId], references: [id])
+  maxMembers Int    @default(25)
+
+  members Members[]
+  note    Note?
+  files   RoomFile[]
+  communityNotes CommunityNote[]
+}
+
+model Members {
+  id       String   @id @default(uuid())
+  isJoined Boolean  @default(false)
+  joinedAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  roomId String
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+}
+
+model Note {
+  id      String @id @default(uuid())
+  content Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  edits EditNote[]
+
+  roomId String @unique
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model EditNote {
+  id      String @id @default(uuid())
+  content Json
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  noteId String
+  note   Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([noteId])
+}
+
+model CommunityNote {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  content     Json
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerId String?
+  owner   User?   @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  roomId String
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model RoomFile {
+  id         String   @id @default(uuid())
+  name       String
+  extension  String
+  size       Int?
+  uploaderId String?
+  uploader   User?    @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
+  roomId     String
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  uploadedAt DateTime @default(now())
+  storageKey String   @unique
+  mimeType   String
+
+  @@index([roomId])
+}
+
+model Category {
+  id      Int    @id @default(autoincrement())
+  name    String
+  nameKey String
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files   File[]
+
+  @@unique([userId, nameKey])
+}
+
+model File {
+  id          String    @id @default(uuid())
+  name        String
+  extension   String
+  categoryId  Int?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  uploaderId  String
+  uploader    User      @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  size        Int?
+  description String?
+  uploadedAt  DateTime  @default(now())
+  storageKey  String    @unique
+  mimeType    String
+
+  @@index([uploaderId])
+}
+
+model Dashboard {
+  id           String   @id @default(uuid())
+  userID       String   @unique
+  weekStart    DateTime @default(now())
+  totalSeconds Int      @default(0)
+  Mon          Int      @default(0)
+  Tue          Int      @default(0)
+  Wed          Int      @default(0)
+  Thu          Int      @default(0)
+  Fri          Int      @default(0)
+  Sat          Int      @default(0)
+  Sun          Int      @default(0)
+  dashboard    User     @relation("dashboard", fields: [userID], references: [id], onDelete: Cascade)
+}
+
+enum ChatType {
+  DIRECT
+  ROOM
+}
+
+model Chat {
+  id   String   @id @default(uuid())
+  type ChatType @default(DIRECT)
+
+  createdAt DateTime @default(now())
+
+  room Room?
+
+  lastMessageId String?  @unique
+  lastMessage   Message? @relation("LastMessageRelation", fields: [lastMessageId], references: [id])
+
+  messages     Message[]
+  participants ChatParticipant[]
+
+  pairKey String? @unique
+
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  text      String
+  createdAt DateTime @default(now())
+
+  chatId String
+  chat   Chat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  senderId String
+  sender   User   @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  chatAsLastMessage Chat? @relation("LastMessageRelation")
+}
+
+model ChatParticipant {
+  id         String    @id @default(uuid())
+  userId     String
+  chatId     String
+  joinedAt   DateTime  @default(now())
+  lastReadAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatId])
+}
